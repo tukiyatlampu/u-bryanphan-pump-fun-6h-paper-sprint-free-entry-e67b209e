@@ -528,8 +528,19 @@ export function createStrategy() {
         if (reserve < PROBE_MIN_RESERVE_SOL || reserve > PROBE_MAX_RESERVE_SOL) {
           continue;
         }
+        // A probe still has to exit next batch: skip coins whose creator
+        // just sold or whose tape is sell-dominated, since those probes
+        // are the ones that bleed fees and can fail to round-trip at all,
+        // wasting the slot the guardrail pace depends on.
+        if (
+          w.creatorSellSlot >= 0 &&
+          state.slot - w.creatorSellSlot <= 64
+        ) {
+          continue;
+        }
         const stats = windowStats(w, state.slot, PROBE_TAPE_SLOTS, spotOf(state, mint));
         if (stats.buyers < 2 || stats.netFlowSol < 0) continue;
+        if (stats.sellShare > 0.65) continue;
         const cap = state.maxBuyLamports(mint);
         const target = toLamports(PROBE_BUY_SOL);
         const amount = target < cap ? target : cap;

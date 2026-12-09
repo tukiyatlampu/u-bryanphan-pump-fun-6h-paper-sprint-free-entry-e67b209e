@@ -74,3 +74,33 @@ records no image digest.
   The staged brake bounds a bad regime; it does not prevent one.
 - Guardrail pace in 6 h is inferred, not proven: dev proves the probe
   mechanism, not its speed on a quarter-size window.
+
+## Revision (2026-12-10, after first kit check)
+
+Probe-lane hardening in `strategy.ts`: a probe must exit on the next
+batch, so the lane now skips coins whose creator sold within the last
+64 slots and coins whose 32-slot tape is sell-dominated
+(`sellShare > 0.65`). Those were the probes most likely to bleed fees
+or fail to round-trip, wasting the slot the 6 h guardrail pace depends
+on. No main-lane parameters changed.
+
+Re-graded with the same official kit command (`grade-local`, process
+driver, worktree) on the same dev window:
+
+```
+status    finished
+net PnL   1.366105333 SOL  (was 1.364384142, +0.001721191)
+top coins 3 coins made 72% of the gains; without them net PnL is -0.01 SOL
+trading   128 fills over 45 coins, 49 round trips, win rate 0.163265306,
+          max drawdown 0.030437879 (was 0.030442539), 7 rejected, 2 failed
+fees      0.273484654 SOL curve + 0.013650000 SOL tx;
+          at 2x fees net PnL 1.065595656 SOL
+guardrails met (coins ok: 45, over 49 round trips, drawdown ok)
+action_log_sha256 17efe840c3c60c0c904936a27b6c2c00f2f248a54f759d778d98384672ff8259
+result_sha256     8ac612135f44b88ba77dacbbeadfd3127fdbb395dbd4c46fabac3d2f453877c4
+L1 regrade        reproduced byte for byte
+```
+
+Net PnL and drawdown both improved marginally; one extra order was
+rejected (7 vs 6, a slippage/latency outcome). Concentration risk is
+unchanged (top 3 coins still 72% of gains).
